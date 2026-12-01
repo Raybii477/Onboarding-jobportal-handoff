@@ -146,7 +146,9 @@ export default function ScanPage() {
       </div>
 
       <div className="scan-foot">
-        <p>Point your camera at the code displayed at the entrance. It changes every 30 seconds.</p>
+        {(camera === "on" || camera === "starting") && (
+          <p>Point your camera at the code displayed at the entrance. It changes every 30 seconds.</p>
+        )}
         {near && (
           <p className="scan-where">
             <PinIcon /> {near.site.name} · {fmtDistance(near.distance)} away

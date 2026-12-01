@@ -218,11 +218,11 @@ export default function ReportsPage() {
                         <th scope="row">
                           {r.name}
                           {r.openShifts > 0 && (
-                            <span className="small tone-text-warning"> · {plural(r.openShifts, "open shift")} not counted</span>
+                            <span className="small tone-text-warning row-note">{plural(r.openShifts, "unfinished shift")} not counted yet</span>
                           )}
                         </th>
                         <td>{fmtHours(r.regularMinutes)}</td>
-                        <td>{r.overtimeMinutes ? fmtHours(r.overtimeMinutes) : "0"}</td>
+                        <td>{fmtHours(r.overtimeMinutes)}</td>
                         <td>{r.leaveDays}</td>
                         <td>
                           <strong>{fmtHours(r.regularMinutes + r.overtimeMinutes)}</strong>
@@ -306,7 +306,7 @@ function ColumnChart({ labels, values, unit }: { labels: string[]; values: numbe
         {values.map((v, i) => (
           <div key={labels[i]} className="col" role="listitem" aria-label={`${labels[i]}: ${plural(v, unit)}`} title={`${labels[i]}: ${plural(v, unit)}`}>
             <span className="col-value">{v}</span>
-            <span className="col-bar" style={{ height: `${(v / max) * 100}%` }} />
+            <span className={`col-bar${v === 0 ? " zero" : ""}`} style={{ height: `${(v / max) * 100}%` }} />
           </div>
         ))}
       </div>

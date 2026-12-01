@@ -302,8 +302,10 @@ export interface PayrollRow {
   openShifts: number;
 }
 
-/** Overtime is counted per day, past `overtime_after_hours`. Late means the
- *  day's first clock-in is after `late_after`. */
+/** Payroll counts finished shifts only: a shift still open (in progress,
+ *  or forgotten) is reported as unfinished until it ends or an admin
+ *  corrects it. Overtime is counted per day, past `overtime_after_hours`.
+ *  Late means the day's first clock-in is after `late_after`. */
 export function payroll(
   people: { user_id: string; full_name: string | null; email: string }[],
   shifts: Shift[],
@@ -313,7 +315,19 @@ export function payroll(
   to: string,
   now = Date.now(),
 ): PayrollRow[] {
-  const totals = dailyTotals(shifts, rules, now);
+  const totals = dailyTotals(
+    shifts.filter((s) => s.clock_out_at),
+    rules,
+    now,
+  );
+  // Lateness counts every day someone arrived, finished or not.
+  const arrivals = dailyTotals(shifts, rules, now);
+  const unfinished = new Map<string, number>();
+  for (const s of shifts) {
+    if (s.clock_out_at) continue;
+    const d = zoned(s.clock_in_at, rules.timezone).date;
+    if (d >= from && d <= to) unfinished.set(s.user_id, (unfinished.get(s.user_id) ?? 0) + 1);
+  }
   const away = leaveDays(leave, from, to);
   const limit = rules.overtime_after_hours * 60;
   const late = rules.late_after.slice(0, 5);
@@ -324,14 +338,15 @@ export function payroll(
       let overtime = 0;
       let lateCount = 0;
       let shiftCount = 0;
-      let open = 0;
+      const open = unfinished.get(p.user_id) ?? 0;
       for (const [day, t] of days) {
         if (day < from || day > to) continue;
         regular += Math.min(t.minutes, limit);
         overtime += Math.max(0, t.minutes - limit);
-        if (t.firstIn && t.firstIn > late) lateCount++;
         shiftCount += t.shifts.length;
-        if (t.stale) open++;
+      }
+      for (const [day, t] of arrivals.get(p.user_id) ?? []) {
+        if (day >= from && day <= to && t.firstIn && t.firstIn > late) lateCount++;
       }
       return {
         userId: p.user_id,
@@ -345,7 +360,7 @@ export function payroll(
         openShifts: open,
       };
     })
-    .filter((r) => r.shiftCount > 0 || r.leaveDays > 0)
+    .filter((r) => r.shiftCount > 0 || r.leaveDays > 0 || r.openShifts > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

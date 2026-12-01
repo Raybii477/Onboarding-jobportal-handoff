@@ -165,7 +165,7 @@ export default function AttendancePage() {
     const header = [...PAYROLL_HEADER, ...weekDays.map((d) => d)];
     const body = payrollCsvRows(rows).map((r, i) => {
       const days = totals.get(rows[i].userId);
-      return [...r, ...weekDays.map((d) => (days?.get(d) ? fmtHours(days.get(d)!.minutes) : awayWeek.get(rows[i].userId)?.has(d) ? "leave" : ""))];
+      return [...r, ...weekDays.map((d) => (days?.get(d) ? (days.get(d)!.open ? "unfinished" : fmtHours(days.get(d)!.minutes)) : awayWeek.get(rows[i].userId)?.has(d) ? "leave" : ""))];
     });
     downloadCsv(`attendance_${monday}_to_${sunday}.csv`, toCsv(header, body));
   }

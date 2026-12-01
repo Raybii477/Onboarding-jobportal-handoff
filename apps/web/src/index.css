@@ -3031,7 +3031,8 @@ dialog.modal form {
   border-color: transparent;
 }
 
-.scan-link {
+/* Scoped to beat the ghost button's colour on the navy card. */
+.clock-card .scan-link {
   align-self: center;
   color: var(--on-navy);
 }
@@ -3121,6 +3122,8 @@ dialog.modal form {
 }
 
 .scan-top .icon-btn {
+  display: inline-grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   border-radius: 999px;
@@ -3415,7 +3418,7 @@ dialog.modal form {
 }
 
 .balances {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .leave-grid {
@@ -3712,9 +3715,13 @@ dialog.modal form {
   display: block;
   width: 100%;
   max-width: 48px;
-  min-height: 2px;
   background: var(--primary);
   border-radius: 4px 4px 0 0;
+}
+
+/* Zero is the baseline itself, not a sliver that reads as a count. */
+.col-bar.zero {
+  visibility: hidden;
 }
 
 .col-value {
@@ -3777,9 +3784,20 @@ dialog.modal form {
   margin-top: 24px;
 }
 
+.data-table .row-note {
+  display: block;
+  font-weight: 500;
+}
+
 .csv-preview h2 {
   margin: 0;
   font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.csv-preview > .row {
+  flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 .csv-preview pre {
@@ -3901,7 +3919,8 @@ dialog.modal form {
   opacity: 0.25;
 }
 
-.kiosk-code {
+/* Beats ".kiosk-card p": read from across the entrance. */
+.kiosk-card .kiosk-code {
   margin: 0;
   font-family: var(--font-mono);
   font-weight: 700;
@@ -4519,7 +4538,9 @@ input[type="checkbox"].switch:disabled {
 @media (max-width: 1180px) {
   .attendance-grid,
   .reports-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a wide table scrolls inside its card instead of
+       widening the column past the screen. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -4613,9 +4634,32 @@ input[type="checkbox"].switch:disabled {
     line-height: 40px;
   }
 
-  .kiosk-code {
+  .kiosk-card .kiosk-code {
     font-size: 40px;
     line-height: 48px;
+  }
+}
+
+@media (max-width: 900px) {
+  .kpis.balances {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .balances .kpi {
+    padding: 14px;
+  }
+
+  .balances .kpi .label {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .balances .kpi .value small {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
   }
 }
 

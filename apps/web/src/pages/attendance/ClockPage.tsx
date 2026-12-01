@@ -117,13 +117,15 @@ export default function ClockPage() {
           });
       if (error) throw error;
       const r = data as ClockResult;
+      // Refresh first, so the card and the message change together.
+      if (r.ok) await load();
       if (!r.ok) {
         setResult({ tone: r.reason === "poor_gps" ? "warning" : "danger", text: r.message ?? "That didn't work." });
       } else if (open) {
         const mins = (new Date(r.clock_out_at!).getTime() - new Date(r.clock_in_at!).getTime()) / 60000;
         setResult({
           tone: "success",
-          text: `Clocked out at ${zoned(r.clock_out_at!, tz).time}. Today's shift: ${fmtMinutes(mins)}.`,
+          text: `Clocked out at ${zoned(r.clock_out_at!, tz).time}. That shift: ${mins < 1 ? "under a minute" : fmtMinutes(mins)}.`,
         });
       } else {
         setResult({
@@ -132,7 +134,6 @@ export default function ClockPage() {
         });
       }
       if (r.ok && code) navigate("/clock", { replace: true });
-      await load();
     } catch (e) {
       setResult({ tone: "danger", text: errorMessage(e) });
     } finally {
