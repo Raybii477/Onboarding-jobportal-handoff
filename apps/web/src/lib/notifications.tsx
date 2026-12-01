@@ -10,6 +10,7 @@ import {
 import { supabase } from "./supabase";
 import { useAuth } from "./auth";
 import { errorMessage } from "./format";
+import { fmtRange } from "./attendance";
 import type { AppNotification } from "./types";
 import { STAGE_LABEL, type ApplicationStage } from "./types";
 
@@ -116,7 +117,48 @@ export function describe(n: AppNotification): Described {
         href: "/applications",
         tone: "info",
       };
+    case "leave_requested":
+      return {
+        title: "Leave request",
+        text: `${p.employee_name || "Someone"} asked for ${leaveLabel(p.leave_type)} (${dayCount(p.days)})${p.has_certificate ? " with a sick certificate" : ""}.`,
+        href: "/leave-requests",
+        tone: "info",
+      };
+    case "leave_decided": {
+      const approved = p.decision === "approved";
+      return {
+        title: approved ? "Leave approved" : "Leave declined",
+        text: `Your ${leaveLabel(p.leave_type)} for ${p.start_date ? fmtRange(p.start_date, p.end_date || p.start_date) : "the dates you asked for"}${approved ? " is approved." : ` was declined${p.decision_note ? `: ${p.decision_note}` : "."}`}`,
+        href: "/leave",
+        tone: approved ? "success" : "danger",
+      };
+    }
+    case "shift_flagged":
+      return {
+        title: "Shift needs review",
+        text: `${p.employee_name || "An employee"}: ${p.note || "a shift was flagged."}`,
+        href: "/attendance",
+        tone: "warning",
+      };
+    case "flagged_shifts_summary":
+      return {
+        title: "Flagged shifts",
+        text: `${p.count ?? "Some"} shifts need review.`,
+        href: "/attendance",
+        tone: "warning",
+      };
+    default:
+      return { title: "Update", text: "", href: "/", tone: "info" };
   }
+}
+
+function leaveLabel(type: string | null | undefined): string {
+  return type === "sick" ? "sick leave" : type === "family" ? "family responsibility leave" : "annual leave";
+}
+
+function dayCount(days: string | number | null | undefined): string {
+  const n = Number(days ?? 0);
+  return `${n} ${n === 1 ? "day" : "days"}`;
 }
 
 interface NotificationsState {

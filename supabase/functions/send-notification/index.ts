@@ -28,7 +28,11 @@ type NotificationRecord = {
     | "case_complete"
     | "new_application"
     | "document_submitted"
-    | "staff_message";
+    | "staff_message"
+    | "leave_requested"
+    | "leave_decided"
+    | "shift_flagged"
+    | "flagged_shifts_summary";
   payload: Record<string, string | null>;
   email?: boolean;
 };
@@ -59,6 +63,21 @@ function esc(v: unknown): string {
     .replaceAll("'", "&#39;");
 }
 
+const LEAVE_LABEL: Record<string, string> = {
+  annual: "annual leave",
+  sick: "sick leave",
+  family: "family responsibility leave",
+};
+
+const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** "7 December 2026" or "7 December 2026 to 11 December 2026". */
+function dates(from: string | null, to: string | null): string {
+  if (!from) return "the dates you asked for";
+  const a = dayFmt.format(new Date(`${from}T00:00:00Z`));
+  if (!to || to === from) return a;
+  return `${a} to ${dayFmt.format(new Date(`${to}T00:00:00Z`))}`;
+}
+
 /** Paragraphs from plain text, line breaks kept, all escaped. */
 function paras(text: string): string {
   return text
@@ -75,6 +94,7 @@ function layout(opts: {
   body: string;
   cta?: { label: string; href: string };
   note?: string;
+  noteLabel?: string;
 }): string {
   const button = opts.cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td style="border-radius:10px;background:#4F46E5">
@@ -83,7 +103,7 @@ function layout(opts: {
        <p style="margin:0;font-size:12px;line-height:18px;color:#64748B">If the button does not work, copy this link: <span style="color:#4338CA">${esc(opts.cta.href)}</span></p>`
     : "";
   const note = opts.note
-    ? `<div style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#FEF2F2;color:#B91C1C;font-size:14px;line-height:20px"><strong>Reviewer note:</strong> ${esc(opts.note)}</div>`
+    ? `<div style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#FEF2F2;color:#B91C1C;font-size:14px;line-height:20px"><strong>${esc(opts.noteLabel ?? "Reviewer note")}:</strong> ${esc(opts.note)}</div>`
     : "";
   return `<!doctype html><html><body style="margin:0;padding:0;background:#F8FAFC">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8FAFC;padding:32px 12px;font-family:Inter,Arial,sans-serif">
@@ -102,7 +122,7 @@ function layout(opts: {
           ${note}
           ${button}
         </td></tr>
-        <tr><td style="padding:16px 4px;font-size:12px;line-height:18px;color:#64748B">You're receiving this because of your application or onboarding with us.</td></tr>
+        <tr><td style="padding:16px 4px;font-size:12px;line-height:18px;color:#64748B">You're receiving this because of your application, onboarding or employment with us.</td></tr>
       </table>
     </td></tr>
   </table></body></html>`;
@@ -225,8 +245,54 @@ async function composeEmail(
           cta: { label: "View my applications", href: `${siteUrl}/applications` },
         }),
       };
+    case "leave_decided": {
+      const kind = LEAVE_LABEL[n.payload.leave_type ?? ""] ?? "leave";
+      const when = dates(n.payload.start_date, n.payload.end_date);
+      if (n.payload.decision === "approved")
+        return {
+          subject: `Your ${kind} is approved`,
+          html: layout({
+            eyebrow: "Leave approved",
+            heading: `Your ${kind} is approved.`,
+            body: p(`Enjoy your time off${hi}. You're booked off for <strong>${esc(when)}</strong>.`),
+            cta: { label: "View my leave", href: `${siteUrl}/leave` },
+          }),
+        };
+      return {
+        subject: `Your ${kind} request was declined`,
+        html: layout({
+          eyebrow: "Leave declined",
+          heading: `Your ${kind} request was declined.`,
+          body: p(`Your request for <strong>${esc(when)}</strong> wasn't approved. Speak to your manager if you'd like to talk it through.`),
+          note: n.payload.decision_note ?? undefined,
+          noteLabel: "Reason",
+          cta: { label: "View my leave", href: `${siteUrl}/leave` },
+        }),
+      };
+    }
+    case "flagged_shifts_summary": {
+      const items = ((n.payload as unknown as { items?: { employee_name: string; note: string }[] }).items ?? []).slice(0, 10);
+      const count = Number(n.payload.count ?? items.length);
+      const list = items
+        .map(
+          (i) =>
+            `<li style="margin:0 0 8px;font-size:14px;line-height:20px;color:#334155"><strong>${esc(i.employee_name)}</strong>: ${esc(i.note)}</li>`,
+        )
+        .join("");
+      return {
+        subject: `${count} ${count === 1 ? "shift needs" : "shifts need"} review`,
+        html: layout({
+          eyebrow: "Attendance",
+          heading: `${count} ${count === 1 ? "shift needs" : "shifts need"} review.`,
+          body: `${p("These shifts were flagged and are still open for review:")}<ul style="margin:0 0 18px;padding-left:20px">${list}</ul>`,
+          cta: { label: "Open attendance", href: `${siteUrl}/attendance` },
+        }),
+      };
+    }
     case "new_application":
     case "document_submitted":
+    case "leave_requested":
+    case "shift_flagged":
       return null; // in-app only
   }
 }

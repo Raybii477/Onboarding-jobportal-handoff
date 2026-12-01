@@ -6,6 +6,8 @@ A single platform, two connected modules, one shared backend.
 
 **Onboarding & vetting** — department-scoped new-hire document collection and review. Marking an application **Hired** in the job portal automatically creates an onboarding case here.
 
+**Attendance & leave** — employees clock in and out by location (and optionally a QR code at the entrance), see their timesheet and request leave with sick notes; HR sees who is on shift, reviews flagged shifts, decides leave and exports payroll hours.
+
 ## Stack
 
 - Supabase (Postgres, Auth, Storage, Edge Functions)
@@ -19,6 +21,9 @@ No Azure subscription is used. Employee SSO runs through the existing Entra ID t
 
 ```
 apps/web/                  React frontend (Vite + TypeScript)
+  src/pages/attendance/    Employee clock, QR scan, timesheet, leave
+  src/pages/admin/         Pipeline, jobs, attendance, reports, leave, QR kiosk
+  src/lib/attendance.ts    Time zone, totals, overtime and payroll CSV logic
 supabase/
   migrations/              SQL migrations: schema, RLS, storage policies, triggers, seed
   functions/
@@ -119,6 +124,74 @@ Every event that sends an email also appears in the app: a bell with an unread c
 Some events are in-app only — staff hear about each new application and each uploaded document without an email per event. Those rows have `email = false`; the pg_net trigger skips them, and `send-notification` skips them too in case a dashboard webhook is used instead. Recipients can only change `read_at` on their own rows (a column-level grant, not just a policy).
 
 Email templates live in `supabase/functions/send-notification` and escape every value they interpolate.
+
+## Attendance and leave
+
+Employees, reviewers and admins clock in and request leave. Reviewers and admins also see attendance, reports and leave requests. Only admins change the rules, the work locations and recorded times.
+
+### Clocking in and out
+
+Clocking is never a plain insert: nobody can insert or edit `shifts` directly. The app calls `clock_in()` and `clock_out()`, which check on the server:
+
+- **Distance** to the nearest active work site (haversine, no PostGIS), against that site's own radius.
+- **GPS accuracy** against the limit in the rules.
+- **The QR code**, when the rules require it. A code also names the site, so distance is measured to that site.
+
+A refusal comes back as data (`ok: false` with a reason and a readable message) rather than an error, so the attempt is still logged in `clock_attempts`. One open shift per person is a unique index.
+
+Clock-out is never blocked. A refused clock-out would only leave a forgotten open shift, so leaving from elsewhere, or without sharing a location, is flagged instead.
+
+### Flags and corrections
+
+`shift_flags` holds what needs a human look:
+
+| Flag | When |
+|---|---|
+| `poor_gps` | A clock-in accepted after two or more poor-GPS refusals in the previous 30 minutes |
+| `long_shift` | A shift still open past the long-shift limit |
+| `left_site` | Clocked out further from the site than its radius (plus the reported accuracy) |
+| `no_location` | Clocked out without a location |
+
+`long_shift` is set by `refresh_shift_flags()`, which runs hourly via pg_cron when the extension is available and whenever the attendance page loads. Each new flag sends staff an in-app notice.
+
+Admins fix times with `correct_shift()`. The old and new times and the reason are kept in `shift_corrections`, the employee sees the change on their timesheet, and the shift's open flags close as corrected. Reviewers and admins can dismiss a flag instead.
+
+### QR kiosk
+
+A tablet at the entrance, signed in as a reviewer or admin, opens `/kiosk/:site`. The 6-digit code is an HMAC of the site and the current 30-second window, under a key in `attendance_secrets` that no client can read. The current and previous window are both accepted, so a code scanned as it rolls over still works.
+
+The QR is a link to `/clock?site=…&code=…`, so a phone's own camera app opens the clock page with the code filled in. In-app scanning uses `BarcodeDetector` where the browser has it, and the six digits can always be typed.
+
+### Leave
+
+- **Days:** a trigger counts `leave_requests` in weekdays. Weekends are free; public holidays are not excluded yet.
+- **Balance:** per calendar year, from the entitlements in Settings, less approved days and days still pending.
+- **Checks in the database:** a request can't overlap the person's own pending or approved leave, or exceed their balance. Sick leave over two days needs a certificate.
+- **Certificates:** stored in the private `leave-certificates` bucket under `{user_id}/…`. The owner and staff can read them.
+- **Decisions:** reviewers and admins decide with `decide_leave()`. Declining needs a reason, and nobody decides their own request. The employee is emailed either way.
+- **Cancelling:** employees can cancel their own pending requests.
+
+### Reports and payroll CSV
+
+All time is in the workspace time zone (`attendance_settings.timezone`, SAST by default), never the browser's.
+
+- **Days:** a shift belongs to the day it started.
+- **Overtime** is counted per day, past `overtime_after_hours`.
+- **Late** means the day's first clock-in is after `late_after`.
+- **Open shifts** past the long-shift limit count as 0 hours until an admin corrects them.
+- **CSV:** pay periods run 1–15 and 16–end of month. Every cell is quoted, and text a spreadsheet would run as a formula is defused.
+
+### Rules and work locations
+
+- **Rules** live in `attendance_settings`, one row. Admins edit them under **Settings → Attendance rules**: accuracy limit, QR required, long-shift hours, late after, overtime after, and leave days per year.
+- **Work locations** are under **Settings → Work locations**. "Use my current location" fills in the coordinates; use it while standing at the site.
+- **Daily email:** the 07:00 SAST flagged-shift summary is opt-in per reviewer or admin (`staff_preferences`).
+
+### Setup
+
+After applying `20261201000010_attendance_leave.sql`, add at least one work location: until then nobody can clock in.
+
+The pg_cron schedules are created only if the extension is available on the project. Without it, long shifts are still flagged whenever the attendance page loads, but the daily summary email doesn't send.
 
 ## Themes
 

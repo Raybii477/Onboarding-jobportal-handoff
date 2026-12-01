@@ -23,7 +23,11 @@ export type NotificationType =
   | "case_complete"
   | "new_application"
   | "document_submitted"
-  | "staff_message";
+  | "staff_message"
+  | "leave_requested"
+  | "leave_decided"
+  | "shift_flagged"
+  | "flagged_shifts_summary";
 
 export interface Profile {
   user_id: string;
@@ -186,4 +190,105 @@ export const STAGE_COLOR: Record<ApplicationStage, string> = {
   offer: "#D97706",
   hired: "#10B981",
   rejected: "#EF4444",
+};
+
+// ---------------------------------------------------------------
+// Attendance and leave (migration 10)
+// ---------------------------------------------------------------
+
+export interface WorkSite {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  active: boolean;
+}
+
+export interface AttendanceSettings {
+  max_accuracy_m: number;
+  require_qr: boolean;
+  long_shift_hours: number;
+  late_after: string; // "08:15:00"
+  overtime_after_hours: number;
+  timezone: string;
+  annual_days: number;
+  sick_days: number;
+  family_days: number;
+  updated_at: string;
+}
+
+export type ClockMethod = "gps" | "qr";
+
+export interface Shift {
+  id: string;
+  user_id: string;
+  site_id: string | null;
+  clock_in_at: string;
+  clock_out_at: string | null;
+  in_method: ClockMethod;
+  in_accuracy_m: number | null;
+  in_distance_m: number | null;
+  out_accuracy_m: number | null;
+  out_distance_m: number | null;
+  work_sites?: { name: string } | null;
+  profiles?: { full_name: string | null; email: string } | null;
+}
+
+export type ShiftFlagKind = "poor_gps" | "long_shift" | "left_site" | "no_location";
+
+export interface ShiftFlag {
+  id: string;
+  shift_id: string;
+  kind: ShiftFlagKind;
+  note: string;
+  created_at: string;
+  resolved_at: string | null;
+  resolution: "corrected" | "dismissed" | null;
+  shifts?: Shift | null;
+}
+
+export interface ShiftCorrection {
+  id: string;
+  shift_id: string;
+  old_in: string;
+  old_out: string | null;
+  new_in: string;
+  new_out: string | null;
+  reason: string;
+  created_at: string;
+}
+
+export type LeaveType = "annual" | "sick" | "family";
+export type LeaveStatus = "pending" | "approved" | "declined" | "cancelled";
+
+export interface LeaveRequest {
+  id: string;
+  user_id: string;
+  type: LeaveType;
+  start_date: string;
+  end_date: string;
+  days: number;
+  note: string | null;
+  certificate_path: string | null;
+  certificate_name: string | null;
+  status: LeaveStatus;
+  decided_at: string | null;
+  decision_note: string | null;
+  created_at: string;
+  profiles?: { full_name: string | null; email: string } | null;
+}
+
+export interface LeaveBalance {
+  type: LeaveType;
+  entitled: number;
+  used: number;
+  pending: number;
+  remaining: number;
+}
+
+export const LEAVE_LABEL: Record<LeaveType, string> = {
+  annual: "Annual leave",
+  sick: "Sick leave",
+  family: "Family responsibility",
 };

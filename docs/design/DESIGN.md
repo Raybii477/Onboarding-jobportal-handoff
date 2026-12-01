@@ -202,3 +202,28 @@ The **All cases** tab is a two-pane explorer: a 300px folder rail on the left, t
 Documents are collapsed rows that expand in place; the chevron rotates 90° rather than swapping glyph. File rows sit on the `--bg` tint inside the white card to read as nested content, with the filename as the click target and size/date right-aligned in `body-sm` muted. Superseded versions stay reachable behind a disclosure, rendered at 70% opacity with a strikethrough filename — visibly present, visibly not current.
 
 Below 900px the two panes stack, folder rail first.
+
+### Clock (Employee)
+One narrow column, on a phone and on a desktop alike. The date sits above the status ("On shift since 08:02" or "Not clocked in") with a status dot that turns green while on shift. Below it is a big monospaced timer.
+
+The location line under the timer is coloured by state: emerald at the site, amber for a weak fix, red when out of range or location is off. When out of range, Clock in is disabled and the reason sits right under it ("Move closer to Head Office to clock in"). Clock out is always enabled. On phones, the attendance pages swap the tab bar for Clock / Timesheet / Leave / Account.
+
+### QR Kiosk
+Full screen, with no shell. The QR sits on a white plate in both themes so every camera reads it. The code is printed below it as two groups of three digits, for typing. A thin countdown bar drains over the 30 seconds before the next code. The site name and the clock sit in one row underneath.
+
+### Timesheet
+A week navigator, then the week's total, then one row per weekday (weekend days appear only when worked). Each row shows the first in and last out, the hours, and a bar measured against the daily overtime threshold. Its status chip always names the state in words: Verified, On shift, Under review, Corrected, Leave, Upcoming or No shift. Admin corrections are listed under the day, with their reason.
+
+### Attendance & Reports (Admin)
+**Attendance** opens with a KPI row: clocked in now, not in yet, on leave, flagged shifts. Below it, side by side:
+- The **on-shift table**: employee, location, in, duration, GPS accuracy.
+- The **needs-review list**: each flag with its note, plus **Correct time** (admins) and **Dismiss**.
+
+A weekly grid of hours follows, with "Leave" in the violet ink and open shifts marked with a "+".
+
+**Reports** is a period picker, a KPI row, and the payroll table. Next to the table are two one-hue bar charts in indigo: late arrivals by weekday, and the top overtime totals. Each bar prints its value, so no legend is needed. A CSV preview card shows the file name and its first rows in mono before download.
+
+### Leave
+Balances sit at the top as KPI cards ("11 days left"), with what's used and what's waiting underneath. The request form uses a segmented Annual / Sick / Family picker and a From / To pair. A live line counts the working days and the days left. The certificate drop zone appears only for sick leave, marked required past two days. Requests list below, each with its status chip and the reviewer's reason.
+
+The admin view puts **Approve** and **Decline** on each pending row. Declining opens a dialog that requires a reason.
