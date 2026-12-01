@@ -15,6 +15,8 @@ interface AuthState {
   loading: boolean;
   isStaff: boolean;
   isAdmin: boolean;
+  /** employee, reviewer or admin: clocks in and requests leave. */
+  isInternal: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -24,6 +26,7 @@ const AuthContext = createContext<AuthState>({
   loading: true,
   isStaff: false,
   isAdmin: false,
+  isInternal: false,
   signOut: async () => {},
 });
 
@@ -75,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isStaff: role === "reviewer" || role === "admin",
         isAdmin: role === "admin",
+        isInternal: role === "employee" || role === "reviewer" || role === "admin",
         signOut: async () => {
           await supabase.auth.signOut();
         },

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ApplicationStage, SubmissionStatus } from "../lib/types";
 import { STAGE_LABEL } from "../lib/types";
 import { initials } from "../lib/format";
@@ -199,5 +199,22 @@ export function Banner({
       {icon}
       <span>{children}</span>
     </div>
+  );
+}
+
+/** A native modal dialog. Esc and the backdrop close it through onClose. */
+export function Modal({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // No close() in a cleanup: closing fires the dialog's close event, which
+  // means "cancel" here, so a remount (React StrictMode does one) would
+  // cancel the action. Unmounting removes the dialog on its own.
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="modal" aria-label={label} onClose={onClose} onCancel={onClose}>
+      {children}
+    </dialog>
   );
 }

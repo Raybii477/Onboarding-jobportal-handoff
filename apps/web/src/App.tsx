@@ -14,6 +14,14 @@ import SettingsPage from "./pages/SettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PipelinePage from "./pages/admin/PipelinePage";
 import PostingsPage from "./pages/admin/PostingsPage";
+import AttendancePage from "./pages/admin/AttendancePage";
+import LeaveRequestsPage from "./pages/admin/LeaveRequestsPage";
+import ReportsPage from "./pages/admin/ReportsPage";
+import KioskPage from "./pages/admin/KioskPage";
+import ClockPage from "./pages/attendance/ClockPage";
+import ScanPage from "./pages/attendance/ScanPage";
+import TimesheetPage from "./pages/attendance/TimesheetPage";
+import LeavePage from "./pages/attendance/LeavePage";
 
 export default function App() {
   return (
@@ -74,8 +82,18 @@ export default function App() {
                     </Protected>
                   }
                 />
+                <Route path="clock" element={<Protected><ClockPage /></Protected>} />
+                <Route path="timesheet" element={<Protected><TimesheetPage /></Protected>} />
+                <Route path="leave" element={<Protected><LeavePage /></Protected>} />
+                <Route path="attendance" element={<Protected staff><AttendancePage /></Protected>} />
+                <Route path="leave-requests" element={<Protected staff><LeaveRequestsPage /></Protected>} />
+                <Route path="reports" element={<Protected staff><ReportsPage /></Protected>} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
+              {/* Full screen, outside the shells */}
+              <Route path="clock/scan" element={<Protected><ScanPage /></Protected>} />
+              <Route path="kiosk" element={<Protected staff><KioskPage /></Protected>} />
+              <Route path="kiosk/:siteId" element={<Protected staff><KioskPage /></Protected>} />
             </Routes>
           </BrowserRouter>
         </NotificationsProvider>

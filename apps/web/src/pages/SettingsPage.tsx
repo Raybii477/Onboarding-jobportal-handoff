@@ -2,6 +2,7 @@ import { useAuth } from "../lib/auth";
 import { useTheme, type ThemePreference } from "../lib/theme";
 import { displayName } from "../lib/format";
 import { Avatar } from "../components/ui";
+import { AttendanceSettingsSection } from "../components/AttendanceSettings";
 import { MonitorIcon, MoonIcon, SunIcon } from "../components/icons";
 
 const OPTIONS: { value: ThemePreference; label: string; Icon: typeof SunIcon }[] = [
@@ -55,7 +56,7 @@ export default function SettingsPage() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Preferences for this device{isStaff ? " and your workspace" : ""}.</p>
+          <p>{isStaff ? "Workspace preferences and attendance rules." : "Preferences for this device."}</p>
         </div>
       </div>
 
@@ -85,6 +86,8 @@ export default function SettingsPage() {
             System follows your device's light or dark setting and switches with it.
           </p>
         </section>
+
+        {isStaff && <AttendanceSettingsSection />}
 
         <section className="card settings-section" aria-labelledby="account-h">
           <h2 id="account-h">Account</h2>

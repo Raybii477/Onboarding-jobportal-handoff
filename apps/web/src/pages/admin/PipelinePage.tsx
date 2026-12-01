@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import type { Application, ApplicationEvent, ApplicationNote, ApplicationStage, JobPosting } from "../../lib/types";
 import { PROGRESS_STAGES, STAGES, STAGE_COLOR, STAGE_LABEL } from "../../lib/types";
 import { displayName, errorMessage, formatDate, formatShortDate, plural, when } from "../../lib/format";
-import { Avatar, EmptyState, ErrorState, SkeletonRows, StageBadge } from "../../components/ui";
+import { Avatar, EmptyState, ErrorState, Modal, SkeletonRows, StageBadge } from "../../components/ui";
 import {
   CheckIcon,
   DocIcon,
@@ -438,22 +438,6 @@ export default function PipelinePage() {
         />
       )}
     </div>
-  );
-}
-
-function Modal({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  // No close() in a cleanup: closing fires the dialog's close event, which
-  // means "cancel" here, so a remount (React StrictMode does one) would
-  // cancel the action. Unmounting removes the dialog on its own.
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  return (
-    <dialog ref={ref} className="modal" aria-label={label} onClose={onClose} onCancel={onClose}>
-      {children}
-    </dialog>
   );
 }
 
