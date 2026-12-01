@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { displayName } from "../lib/format";
 import { NotificationBell, Toasts } from "./Notifications";
-import { Avatar, BrandMark } from "./ui";
+import { Avatar, BrandMark, SkeletonRows } from "./ui";
 import {
   BriefcaseIcon,
   CalendarIcon,
@@ -103,7 +103,9 @@ function AdminShell() {
           <NotificationBell />
         </div>
         <main className="admin-main" id="main">
-          <Outlet />
+          <Suspense fallback={<SkeletonRows rows={3} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
@@ -168,7 +170,9 @@ function PublicShell() {
       </header>
 
       <main className="site-main" id="main">
-        <Outlet />
+        <Suspense fallback={<SkeletonRows rows={3} />}>
+            <Outlet />
+          </Suspense>
       </main>
 
       <footer className="site-footer">

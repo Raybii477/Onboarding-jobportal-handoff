@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import QRCode from "qrcode";
 import { supabase } from "../../lib/supabase";
 import { DEFAULT_TZ, loadSettings, loadSites, zoned } from "../../lib/attendance";
 import { errorMessage } from "../../lib/format";
@@ -108,12 +107,14 @@ function Kiosk({ siteId }: { siteId: string }) {
   useEffect(() => {
     if (!code || !canvas.current) return;
     const url = `${window.location.origin}/clock?site=${siteId}&code=${code.code}`;
-    void QRCode.toCanvas(canvas.current, url, {
+    const el = canvas.current;
+    // Loaded on demand: only the kiosk tablet needs the QR encoder.
+    void import("qrcode").then(({ default: QRCode }) => QRCode.toCanvas(el, url, {
       width: 360,
       margin: 2,
       errorCorrectionLevel: "M",
       color: { dark: "#0F172A", light: "#FFFFFF" },
-    });
+    }));
   }, [code, siteId]);
 
   // Keep the tablet awake while the kiosk is open.

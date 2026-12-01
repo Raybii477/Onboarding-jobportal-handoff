@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./lib/auth";
 import { ThemeProvider } from "./lib/theme";
@@ -9,19 +10,22 @@ import JobDetailPage from "./pages/JobDetailPage";
 import SignInPage from "./pages/SignInPage";
 import MyApplicationsPage from "./pages/MyApplicationsPage";
 import OnboardingPage from "./pages/OnboardingPage";
-import ReviewPage from "./pages/ReviewPage";
 import SettingsPage from "./pages/SettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import PipelinePage from "./pages/admin/PipelinePage";
-import PostingsPage from "./pages/admin/PostingsPage";
-import AttendancePage from "./pages/admin/AttendancePage";
-import LeaveRequestsPage from "./pages/admin/LeaveRequestsPage";
-import ReportsPage from "./pages/admin/ReportsPage";
-import KioskPage from "./pages/admin/KioskPage";
-import ClockPage from "./pages/attendance/ClockPage";
-import ScanPage from "./pages/attendance/ScanPage";
-import TimesheetPage from "./pages/attendance/TimesheetPage";
-import LeavePage from "./pages/attendance/LeavePage";
+import { SkeletonRows } from "./components/ui";
+
+// Staff and attendance screens load on first use; the public job board stays small.
+const ReviewPage = lazy(() => import("./pages/ReviewPage"));
+const PipelinePage = lazy(() => import("./pages/admin/PipelinePage"));
+const PostingsPage = lazy(() => import("./pages/admin/PostingsPage"));
+const AttendancePage = lazy(() => import("./pages/admin/AttendancePage"));
+const LeaveRequestsPage = lazy(() => import("./pages/admin/LeaveRequestsPage"));
+const ReportsPage = lazy(() => import("./pages/admin/ReportsPage"));
+const KioskPage = lazy(() => import("./pages/admin/KioskPage"));
+const ClockPage = lazy(() => import("./pages/attendance/ClockPage"));
+const ScanPage = lazy(() => import("./pages/attendance/ScanPage"));
+const TimesheetPage = lazy(() => import("./pages/attendance/TimesheetPage"));
+const LeavePage = lazy(() => import("./pages/attendance/LeavePage"));
 
 export default function App() {
   return (
@@ -29,6 +33,13 @@ export default function App() {
       <AuthProvider>
         <NotificationsProvider>
           <BrowserRouter>
+            <Suspense
+              fallback={
+                <div className="container page">
+                  <SkeletonRows rows={3} />
+                </div>
+              }
+            >
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<JobsPage />} />
@@ -95,6 +106,7 @@ export default function App() {
               <Route path="kiosk" element={<Protected staff><KioskPage /></Protected>} />
               <Route path="kiosk/:siteId" element={<Protected staff><KioskPage /></Protected>} />
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </NotificationsProvider>
       </AuthProvider>
